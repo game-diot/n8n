@@ -74,7 +74,16 @@ async function showDefaultLocale(failedCode: string) {
  * Returns the language that the editor shows: the language of the user if the instance offers
  * it, else the default locale.
  */
+export const LOCAL_STORAGE_LOCALE_OVERRIDE = 'n8n-locale-override';
+
 export function resolveLocale(userLocale?: string): string {
+	const override =
+		typeof window !== 'undefined'
+			? window.localStorage.getItem(LOCAL_STORAGE_LOCALE_OVERRIDE)
+			: null;
+	if (override === 'zh-CN' || override === 'en') {
+		return override;
+	}
 	const availableLocales = useSettingsStore().settings.availableLocales ?? [];
 	const isAvailable = availableLocales.some((locale) => locale.code === userLocale);
 	return userLocale && isAvailable ? userLocale : useRootStore().defaultLocale;

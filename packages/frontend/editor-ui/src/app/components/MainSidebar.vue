@@ -5,7 +5,8 @@ import ClaudeEntryPoint from '@/experiments/surfaceMcpToClaudeTrialUsers/McpDisc
 
 import { computed, onBeforeUnmount, onMounted, ref, nextTick, watch } from 'vue';
 import { useI18n } from '@n8n/i18n';
-import { N8nScrollArea, N8nResizeWrapper, type IMenuItem } from '@n8n/design-system';
+import { N8nIcon, N8nScrollArea, N8nResizeWrapper, type IMenuItem } from '@n8n/design-system';
+import { LOCAL_STORAGE_LOCALE_OVERRIDE, switchLocale } from '@/app/init/uiCatalog';
 import { VIEWS } from '@n8n/frontend-constants/views';
 import { hasPermission } from '@/app/utils/rbac/permissions';
 import { useRootStore } from '@n8n/stores/useRootStore';
@@ -223,6 +224,24 @@ const handleSelect = (key: string) => {
 	}
 };
 
+const currentLocale = ref(i18n.locale);
+
+watch(
+	() => i18n.locale,
+	(next) => {
+		currentLocale.value = next;
+	},
+);
+
+const isChineseLocale = computed(() => currentLocale.value === 'zh-CN');
+
+const toggleLocale = () => {
+	const next = isChineseLocale.value ? 'en' : 'zh-CN';
+	window.localStorage.setItem(LOCAL_STORAGE_LOCALE_OVERRIDE, next);
+	switchLocale(next);
+	currentLocale.value = next;
+};
+
 useKeybindings({
 	['bracketleft']: () => toggleCollapse(),
 });
@@ -269,6 +288,18 @@ useKeybindings({
 		<ClaudeEntryPoint placement="sidebar" :collapsed="isCollapsed" />
 		<!-- EOF Experiment cleanup -->
 		<BottomMenu :items="visibleMenuItems" :is-collapsed="isCollapsed" @select="handleSelect" />
+		<button
+			type="button"
+			:class="{
+				[$style.localeToggle]: true,
+				[$style.localeToggleCollapsed]: isCollapsed,
+			}"
+			:title="isChineseLocale ? 'Switch to English' : '切换到中文'"
+			@click="toggleLocale"
+		>
+			<N8nIcon icon="globe" size="small" />
+			<span v-if="!isCollapsed">{{ isChineseLocale ? '中文 / EN' : 'EN / 中文' }}</span>
+		</button>
 		<MainSidebarSourceControl :is-collapsed="isCollapsed" />
 		<MainSidebarAccountMenu :is-collapsed="isCollapsed" />
 	</N8nResizeWrapper>
@@ -312,5 +343,31 @@ useKeybindings({
 
 .scrollAreaWrapperWithTopBorder {
 	border-top: var(--border);
+}
+
+.localeToggle {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing--2xs);
+	margin: 0 var(--spacing--2xs) var(--spacing--3xs);
+	padding: var(--spacing--3xs) var(--spacing--xs);
+	border: none;
+	border-radius: var(--radius);
+	background: transparent;
+	color: var(--color--text--tint-1);
+	font-size: var(--font-size--2xs);
+	font-weight: var(--font-weight--medium);
+	cursor: pointer;
+	text-align: left;
+
+	&:hover {
+		background-color: var(--color--background--light-1);
+		color: var(--color--text--shade-1);
+	}
+}
+
+.localeToggleCollapsed {
+	justify-content: center;
+	padding: var(--spacing--3xs);
 }
 </style>
